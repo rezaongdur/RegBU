@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buat Dokumen - {{ company.nama_perusahaan }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .template-card { cursor: pointer; transition: all 0.2s; border: 2px solid #dee2e6; }
+        .template-card:hover { border-color: #0d6efd; background-color: #f8f9ff; }
+        .btn-check:checked + .template-card { border-color: #0d6efd; background-color: #e7f1ff; box-shadow: 0 0 0 0.2rem rgba(13,110,253,.15); }
+
+        /* EXCEL-LIKE SPREADSHEET GRID STYLING */
+        .excel-toolbar {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #ced4da;
+            padding: 8px 12px;
+        }
+        .formula-bar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #ced4da;
+            padding: 4px 12px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .cell-indicator {
+            background: #e9ecef;
+            border: 1px solid #ced4da;
+            padding: 2px 8px;
+            font-weight: bold;
+            min-width: 55px;
+            text-align: center;
+            border-radius: 3px;
+            color: #212529;
+        }
+        .excel-wrapper {
+            overflow-x: auto;
+            max-height: 450px;
+        }
+        .excel-table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 0.9rem;
+            background: #fff;
+        }
+        .excel-table th {
+            background-color: #e9ecef;
+            color: #333;
+            font-weight: 600;
+            text-align: center;
+            border: 1px solid #adb5bd;
+            padding: 6px 8px;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            user-select: none;
+        }
+        .excel-table th .col-letter {
+            display: block;
+            font-size: 0.72rem;
+            color: #6c757d;
+            font-weight: bold;
+        }
+        .excel-table td {
+            border: 1px solid #ced4da;
+            padding: 0;
+            height: 34px;
+            position: relative;
+        }
+        .excel-row-num {
+            background-color: #e9ecef;
+            color: #495057;
+            font-weight: 600;
+            text-align: center;
+            width: 42px;
+            user-select: none;
+            font-size: 0.82rem;
+        }
+        .excel-cell {
+            width: 100%;
+            height: 100%;
+            border: none;
+            outline: none;
+            padding: 4px 8px;
+            background: transparent;
+            font-size: 0.9rem;
+            color: #212529;
+        }
+        .excel-cell:focus {
+            background-color: #f0f7ff;
+            box-shadow: inset 0 0 0 2px #198754;
+        }
+        .excel-readonly {
+            background-color: #f8f9fa;
+            color: #198754;
+            font-weight: 600;
+            padding: 4px 8px;
+            text-align: right;
+            user-select: none;
+        }
+        .summary-box {
+            background: #f8f9fa;
+            border-top: 2px solid #dee2e6;
+        }
+    </style>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-dark mb-4 shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/"><i class="bi bi-arrow-left-circle me-2"></i>Kembali ke Master Perusahaan</a>
+        <span class="badge bg-primary fs-6">{{ company.nama_perusahaan }}</span>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <form action="/generate_pdf" method="POST" target="_blank" id="docForm">
+        <input type="hidden" name="company_id" value="{{ company.id }}">
+
+        <!-- LANGKAH 1: PILIH JENIS DOKUMEN & TEMPLATE -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-primary text-white fw-bold">
+                1. Pilih Jenis Dokumen & Variasi Desain (4 Template)
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <input type="radio" class="btn-check" name="doc_type" id="doc_kwitansi" value="kwitansi" onchange="switchDocType()">
+                        <label class="btn btn-outline-primary w-100 py-3 fw-bold" for="doc_kwitansi">
+                            <i class="bi bi-receipt fs-4 d-block mb-1"></i> KWITANSI
+                        </label>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="radio" class="btn-check" name="doc_type" id="doc_invoice" value="invoice" checked onchange="switchDocType()">
+                        <label class="btn btn-outline-primary w-100 py-3 fw-bold" for="doc_invoice">
+                            <i class="bi bi-file-earmark-spreadsheet fs-4 d-block mb-1"></i> INVOICE
+                        </label>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="radio" class="btn-check" name="doc_type" id="doc_sj" value="surat_jalan" onchange="switchDocType()">
+                        <label class="btn btn-outline-primary w-100 py-3 fw-bold" for="doc_sj">
+                            <i class="bi bi-truck fs-4 d-block mb-1"></i> SURAT JALAN
+                        </label>
+                    </div>
+                </div>
+
+                <label class="form-label fw-bold text-secondary">Pilih Gaya Tata Letak (Template):</label>
+                <div class="row g-3" id="template_options_container"></div>
+            </div>
+        </div>
+
+        <!-- LANGKAH 2: INFORMASI HEADER DOKUMEN & KLIEN -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white fw-bold">
+                2. Informasi Nomor Dokumen, Tanggal & Tujuan
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Nomor Dokumen</label>
+                        <input type="text" name="nomor_dokumen" class="form-control" required value="001/DOC/XI/2026">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Tanggal Dokumen</label>
+                        <input type="date" name="tanggal" class="form-control" required value="{{ today }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Kota Tanda Tangan</label>
+                        <input type="text" name="kota_ttd" class="form-control" value="Jakarta">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold" id="label_klien">Tagihan Kepada (Nama Klien)</label>
+                        <input type="text" name="nama_klien" class="form-control" required placeholder="Nama Perusahaan / Perorangan">
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label fw-semibold">Alamat Klien / Tujuan Pengiriman</label>
+                        <input type="text" name="alamat_klien" class="form-control" placeholder="Alamat lengkap tujuan...">
+                    </div>
+                </div>
+
+                <!-- Field Tambahan Khusus Invoice -->
+                <div class="row g-3 mt-2" id="extra_invoice_fields">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Tanggal Jatuh Tempo</label>
+                        <input type="text" name="jatuh_tempo" class="form-control" placeholder="Contoh: 14 Hari / 15 Desember 2026">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Instruksi Pembayaran / Rekening Bank</label>
+                        <input type="text" name="info_rekening" class="form-control" placeholder="Bank Mandiri No. Rek: 123-00-4567890-1 a.n. PT...">
+                    </div>
+                </div>
+
+                <!-- Field Tambahan Khusus Surat Jalan -->
+                <div class="row g-3 mt-2 d-none" id="extra_sj_fields">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Nomor PO / Referensi</label>
+                        <input type="text" name="no_po" class="form-control" placeholder="PO-2026-088">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">No. Polisi Kendaraan</label>
+                        <input type="text" name="no_polisi" class="form-control" placeholder="B 9123 XYZ">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Nama Supir / Kurir</label>
+                        <input type="text" name="nama_supir" class="form-control" placeholder="Budi Santoso">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LANGKAH 3A: FORM KHUSUS KWITANSI -->
+        <div class="card shadow-sm border-0 mb-4 d-none" id="section_kwitansi">
+            <div class="card-header bg-white fw-bold">
+                3. Detail Pembayaran Kwitansi
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Nominal Uang (Rp)</label>
+                        <input type="number" name="nominal_kwitansi" class="form-control form-control-lg fw-bold text-primary" value="5000000">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Metode Pembayaran</label>
+                        <select name="metode_bayar" class="form-select form-select-lg">
+                            <option value="Transfer Bank">Transfer Bank</option>
+                            <option value="Tunai / Cash">Tunai / Cash</option>
+                            <option value="Cek / Giro">Cek / Giro</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Untuk Pembayaran (Keterangan Transaksi)</label>
+                        <textarea name="untuk_pembayaran" class="form-control" rows="3" placeholder="Contoh: Pembayaran Termin 1 Pekerjaan Pengadaan Barang dan Jasa sesuai Kontrak No..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LANGKAH 3B: SPREADSHEET / EXCEL-LIKE GRID RINCIAN ITEM -->
+        <div class="card shadow-sm border-0 mb-4" id="section_items">
+            <div class="card-header bg-success text-white fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-file-earmark-excel-fill me-2"></i>3. Rincian Barang / Jasa (Mode Spreadsheet Excel)</span>
+                <span class="badge bg-light text-dark small">Mendukung Copy-Paste langsung dari Excel &amp; Navigasi Panah / Enter</span>
+            </div>
+
+            <!-- Excel Toolbar -->
+            <div class="excel-toolbar d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-success" onclick="addSpreadsheetRow()">
+                        <i class="bi bi-plus-lg me-1"></i> Tambah Baris
+                    </button>
+                    <button type="button" class="btn btn-outline-success" onclick="addMultipleRows(5)">
+                        +5 Baris
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="duplicateSelectedRow()">
+                        <i class="bi bi-files me-1"></i> Duplikat Baris Aktif
+                    </button>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-danger" onclick="clearAllRows()">
+                        <i class="bi bi-eraser me-1"></i> Bersihkan Tabel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Excel Formula / Cell Bar -->
+            <div class="formula-bar">
+                <span class="cell-indicator" id="activeCellRef">B1</span>
+                <span class="text-muted fw-bold">fx</span>
+                <input type="text" id="formulaBarInput" class="form-control form-control-sm border-0 shadow-none p-0"
+                       placeholder="Ketik nilai sel atau tempel (Ctrl+V) data dari Microsoft Excel..."
+                       oninput="syncFromFormulaBar(this.value)">
+            </div>
+
+            <!-- Excel Grid Table -->
+            <div class="excel-wrapper">
+                <table class="excel-table" id="excelGrid">
+                    <thead>
+                        <tr>
+                            <th style="width: 42px;">#</th>
+                            <th style="width: 115px;"><span class="col-letter">A</span>Kode</th>
+                            <th style="min-width: 240px;"><span class="col-letter">B</span>Nama Barang / Jasa</th>
+                            <th style="width: 95px;"><span class="col-letter">C</span>Qty</th>
+                            <th style="width: 105px;"><span class="col-letter">D</span>Satuan</th>
+                            <th class="col-harga" style="width: 155px;"><span class="col-letter">E</span>Harga Satuan (Rp)</th>
+                            <th class="col-harga" style="width: 165px;"><span class="col-letter">F</span>Total (=C*E)</th>
+                            <th class="col-ket" style="width: 170px;"><span class="col-letter">G</span>Keterangan</th>
+                            <th style="width: 44px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="excelTbody">
+                        <!-- Baris dirender oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Ringkasan Kalkulasi Real-Time (Khusus Invoice) -->
+            <div class="card-footer summary-box" id="invoice_tax_footer">
+                <div class="row g-3 align-items-center justify-content-between">
+                    <div class="col-md-6 small text-muted">
+                        <i class="bi bi-info-circle me-1 text-primary"></i>
+                        <strong>Tips Excel:</strong> Blok beberapa sel/baris di Microsoft Excel atau Google Sheets, tekan <code>Ctrl+C</code>, lalu klik salah satu sel di atas dan tekan <code>Ctrl+V</code> untuk menempelkan data secara massal.
+                    </div>
+                    <div class="col-md-6">
+                        <div class="row g-2 justify-content-end align-items-center">
+                            <div class="col-sm-4">
+                                <label class="form-label small fw-bold mb-1">Diskon (%)</label>
+                                <input type="number" step="any" name="diskon_persen" id="diskonPersen" class="form-control form-control-sm text-end" value="0" oninput="recalculateAll()">
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label small fw-bold mb-1">PPN (%)</label>
+                                <input type="number" step="any" name="ppn_persen" id="ppnPersen" class="form-control form-control-sm text-end" value="11" oninput="recalculateAll()">
+                            </div>
+                        </div>
+                        <div class="mt-3 p-2 bg-white border rounded">
+                            <div class="d-flex justify-content-between small">
+                                <span>Subtotal:</span>
+                                <strong id="dispSubtotal">Rp 0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between small text-danger">
+                                <span>Diskon:</span>
+                                <span id="dispDiskon">- Rp 0</span>
+                            </div>
+                            <div class="d-flex justify-content-between small text-secondary">
+                                <span>PPN:</span>
+                                <span id="dispPpn">Rp 0</span>
+                            </div>
+                            <hr class="my-1">
+                            <div class="d-flex justify-content-between fw-bold text-primary fs-6">
+                                <span>GRAND TOTAL:</span>
+                                <span id="dispGrandTotal">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOMBOL EKSEKUSI PDF -->
+        <div class="d-flex gap-3 justify-content-end">
+            <button type="submit" name="output_action" value="preview" class="btn btn-lg btn-primary px-4 fw-bold shadow-sm">
+                <i class="bi bi-eye me-2"></i> Pratinjau & Cetak PDF
+            </button>
+            <button type="submit" name="output_action" value="download" class="btn btn-lg btn-success px-4 fw-bold shadow-sm">
+                <i class="bi bi-download me-2"></i> Unduh File PDF
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+const templatesData = {
+    kwitansi: [
+        { id: "1", title: "1. Klasik Korporat", desc: "Bingkai tegas, aksen biru tua, kotak nominal arsiran diagonal, TTD & stempel bertumpuk." },
+        { id: "2", title: "2. Modern Minimalis", desc: "Tanpa garis tepi penuh, tipografi bersih, garis aksen tipis abu-abu/hitam, tata letak luas." },
+        { id: "3", title: "3. Formal Berwarna", desc: "Header judul berlatar navy gelap teks putih, kolom terbilang menonjol, footer berbingkai." },
+        { id: "4", title: "4. Kompak / Setengah Halaman", desc: "Ukuran setengah A4 (A5 Landscape) hemat kertas dengan tata letak ringkas & presisi." }
+    ],
+    invoice: [
+        { id: "1", title: "1. Standar Profesional", desc: "Tabel bergaris jelas, blok Tagihan & Detail sejajar di atas, ringkasan total kanan bawah." },
+        { id: "2", title: "2. Modern Sidebar / Aksen", desc: "Bilah aksen warna vertikal di sisi kiri, header tabel berwarna lembut, font sans-serif." },
+        { id: "3", title: "3. Eksekutif Bersih", desc: "Tanpa garis vertikal tabel (hanya garis horizontal tipis), ruang putih lega & elegan." },
+        { id: "4", title: "4. Detail Pajak & Termin", desc: "Kolom diskon & PPN lengkap, blok instruksi pembayaran rekening menonjol di kiri bawah." }
+    ],
+    surat_jalan: [
+        { id: "1", title: "1. Logistik Standar", desc: "Tabel lengkap (No, Kode, Nama, Qty, Satuan, Ket) + 3 kolom TTD (Penerima, Supir, Pimpinan)." },
+        { id: "2", title: "2. Gudang & Ekspedisi", desc: "Blok informasi armada (No. Polisi, Nama Supir, No. PO) menonjol di atas tabel barang." },
+        { id: "3", title: "3. Ringkas / Checklist", desc: "Dilengkapi kolom kotak centang (checkbox) verifikasi fisik barang di lokasi tujuan." },
+        { id: "4", title: "4. Formal Perusahaan", desc: "Format surat resmi dengan paragraf pengantar formal sebelum tabel rincian pengiriman." }
+    ]
+};
+
+let activeInput = null;
+const colLetters = ["A", "B", "C", "D", "E", "G"];
+
+function formatRupiah(num) {
+    return "Rp " + Math.round(num).toLocaleString("id-ID");
+}
+
+function addSpreadsheetRow(data = {}) {
+    const tbody = document.getElementById("excelTbody");
+    const docType = document.querySelector('input[name="doc_type"]:checked').value;
+    const hideHarga = docType === "surat_jalan" ? "d-none" : "";
+    const rowIdx = tbody.rows.length + 1;
+
+    const kode = data.kode !== undefined ? data.kode : `BRG-0${rowIdx}`;
+    const nama = data.nama !== undefined ? data.nama : "";
+    const qty = data.qty !== undefined ? data.qty : 1;
+    const satuan = data.satuan !== undefined ? data.satuan : "Unit";
+    const harga = data.harga !== undefined ? data.harga : 0;
+    const ket = data.ket !== undefined ? data.ket : "-";
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+        <td class="excel-row-num">${rowIdx}</td>
+        <td><input type="text" name="item_kode[]" class="excel-cell" data-col="0" value="${kode}"></td>
+        <td><input type="text" name="item_nama[]" class="excel-cell" data-col="1" value="${nama}" placeholder="Ketik nama barang/jasa..."></td>
+        <td><input type="number" step="any" name="item_qty[]" class="excel-cell text-center" data-col="2" value="${qty}" oninput="recalculateAll()"></td>
+        <td><input type="text" name="item_satuan[]" class="excel-cell text-center" data-col="3" value="${satuan}"></td>
+        <td class="col-harga ${hideHarga}"><input type="number" step="any" name="item_harga[]" class="excel-cell text-end" data-col="4" value="${harga}" oninput="recalculateAll()"></td>
+        <td class="col-harga ${hideHarga} excel-readonly row-total">Rp 0</td>
+        <td class="col-ket"><input type="text" name="item_ket[]" class="excel-cell" data-col="5" value="${ket}"></td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm text-danger p-0" title="Hapus Baris" onclick="deleteSpreadsheetRow(this)">
+                <i class="bi bi-trash"></i>
+            </button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+    attachCellEvents(tr);
+    updateRowNumbers();
+    recalculateAll();
+}
+
+function addMultipleRows(count) {
+    for (let i = 0; i < count; i++) {
+        addSpreadsheetRow({ kode: "", nama: "", qty: 1, satuan: "Unit", harga: 0, ket: "-" });
+    }
+}
+
+function deleteSpreadsheetRow(btn) {
+    const tbody = document.getElementById("excelTbody");
+    if (tbody.rows.length > 1) {
+        btn.closest("tr").remove();
+        updateRowNumbers();
+        recalculateAll();
+    }
+}
+
+function duplicateSelectedRow() {
+    const tbody = document.getElementById("excelTbody");
+    let targetRow = activeInput ? activeInput.closest("tr") : tbody.rows[tbody.rows.length - 1];
+    if (!targetRow) return;
+    const inputs = targetRow.querySelectorAll("input.excel-cell");
+    addSpreadsheetRow({
+        kode: inputs[0].value,
+        nama: inputs[1].value,
+        qty: inputs[2].value,
+        satuan: inputs[3].value,
+        harga: inputs[4].value,
+        ket: inputs[5].value
+    });
+}
+
+function clearAllRows() {
+    if (!confirm("Kosongkan semua baris rincian?")) return;
+    const tbody = document.getElementById("excelTbody");
+    tbody.innerHTML = "";
+    addSpreadsheetRow();
+}
+
+function updateRowNumbers() {
+    const rows = document.querySelectorAll("#excelTbody tr");
+    rows.forEach((tr, idx) => {
+        tr.querySelector(".excel-row-num").innerText = idx + 1;
+    });
+}
+
+function attachCellEvents(tr) {
+    const cells = tr.querySelectorAll("input.excel-cell");
+    cells.forEach((input) => {
+        // Update Formula Bar saat sel diklik/fokus
+        input.addEventListener("focus", function () {
+            activeInput = this;
+            const rowNum = this.closest("tr").rowIndex;
+            const colIdx = parseInt(this.dataset.col);
+            document.getElementById("activeCellRef").innerText = `${colLetters[colIdx]}${rowNum}`;
+            document.getElementById("formulaBarInput").value = this.value;
+        });
+
+        input.addEventListener("input", function () {
+            if (activeInput === this) {
+                document.getElementById("formulaBarInput").value = this.value;
+            }
+        });
+
+        // Navigasi Keyboard Ala Excel (Enter, Panah Atas, Panah Bawah)
+        input.addEventListener("keydown", function (e) {
+            const currentTr = this.closest("tr");
+            const tbody = document.getElementById("excelTbody");
+            const rowIdx = Array.from(tbody.rows).indexOf(currentTr);
+            const colIdx = parseInt(this.dataset.col);
+
+            if (e.key === "Enter" || e.key === "ArrowDown") {
+                e.preventDefault();
+                if (rowIdx + 1 < tbody.rows.length) {
+                    const nextInput = tbody.rows[rowIdx + 1].querySelector(`input[data-col="${colIdx}"]`);
+                    if (nextInput) nextInput.focus();
+                } else if (e.key === "Enter") {
+                    addSpreadsheetRow({ kode: "", nama: "", qty: 1, satuan: "Unit", harga: 0, ket: "-" });
+                    const newInput = tbody.rows[tbody.rows.length - 1].querySelector(`input[data-col="${colIdx}"]`);
+                    if (newInput) newInput.focus();
+                }
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (rowIdx - 1 >= 0) {
+                    const prevInput = tbody.rows[rowIdx - 1].querySelector(`input[data-col="${colIdx}"]`);
+                    if (prevInput) prevInput.focus();
+                }
+            }
+        });
+
+        // Fitur Paste Massal langsung dari Microsoft Excel / Google Sheets (Tab-separated)
+        input.addEventListener("paste", function (e) {
+            const pasteData = (e.clipboardData || window.clipboardData).getData("text");
+            if (!pasteData.includes("\t") && !pasteData.includes("\n")) return;
+
+            e.preventDefault();
+            const rowsData = pasteData.trim().split(/\r?\n/);
+            const tbody = document.getElementById("excelTbody");
+            let startRowIdx = Array.from(tbody.rows).indexOf(this.closest("tr"));
+            let startColIdx = parseInt(this.dataset.col);
+
+            rowsData.forEach((line, rOffset) => {
+                const cols = line.split("\t");
+                while (startRowIdx + rOffset >= tbody.rows.length) {
+                    addSpreadsheetRow({ kode: "", nama: "", qty: 1, satuan: "Unit", harga: 0, ket: "-" });
+                }
+                const targetTr = tbody.rows[startRowIdx + rOffset];
+                cols.forEach((val, cOffset) => {
+                    const targetCol = startColIdx + cOffset;
+                    const targetInput = targetTr.querySelector(`input[data-col="${targetCol}"]`);
+                    if (targetInput) {
+                        let cleanVal = val.trim();
+                        if (targetInput.type === "number") {
+                            cleanVal = cleanVal.replace(/[^0-9.,-]/g, "").replace(/\./g, "").replace(",", ".");
+                        }
+                        targetInput.value = cleanVal;
+                    }
+                });
+            });
+            recalculateAll();
+        });
+    });
+}
+
+function syncFromFormulaBar(val) {
+    if (activeInput) {
+        activeInput.value = val;
+        recalculateAll();
+    }
+}
+
+function recalculateAll() {
+    const rows = document.querySelectorAll("#excelTbody tr");
+    let subtotal = 0;
+
+    rows.forEach((tr) => {
+        const qty = parseFloat(tr.querySelector('input[name="item_qty[]"]').value) || 0;
+        const harga = parseFloat(tr.querySelector('input[name="item_harga[]"]').value) || 0;
+        const total = qty * harga;
+        subtotal += total;
+        tr.querySelector(".row-total").innerText = formatRupiah(total);
+    });
+
+    const diskonPersen = parseFloat(document.getElementById("diskonPersen").value) || 0;
+    const ppnPersen = parseFloat(document.getElementById("ppnPersen").value) || 0;
+
+    const nominalDiskon = subtotal * (diskonPersen / 100);
+    const dpp = subtotal - nominalDiskon;
+    const nominalPpn = dpp * (ppnPersen / 100);
+    const grandTotal = dpp + nominalPpn;
+
+    document.getElementById("dispSubtotal").innerText = formatRupiah(subtotal);
+    document.getElementById("dispDiskon").innerText = "- " + formatRupiah(nominalDiskon);
+    document.getElementById("dispPpn").innerText = formatRupiah(nominalPpn);
+    document.getElementById("dispGrandTotal").innerText = formatRupiah(grandTotal);
+}
+
+function switchDocType() {
+    const docType = document.querySelector('input[name="doc_type"]:checked').value;
+    const container = document.getElementById("template_options_container");
+    container.innerHTML = "";
+
+    templatesData[docType].forEach((tpl, index) => {
+        const checked = index === 0 ? "checked" : "";
+        container.innerHTML += `
+            <div class="col-md-3">
+                <input type="radio" class="btn-check" name="template_id" id="tpl_${tpl.id}" value="${tpl.id}" ${checked}>
+                <label class="card h-100 p-3 template-card" for="tpl_${tpl.id}">
+                    <div class="fw-bold text-primary mb-1">${tpl.title}</div>
+                    <div class="small text-muted">${tpl.desc}</div>
+                </label>
+            </div>
+        `;
+    });
+
+    const secKwitansi = document.getElementById("section_kwitansi");
+    const secItems = document.getElementById("section_items");
+    const extraInv = document.getElementById("extra_invoice_fields");
+    const extraSj = document.getElementById("extra_sj_fields");
+    const taxFooter = document.getElementById("invoice_tax_footer");
+    const labelKlien = document.getElementById("label_klien");
+
+    if (docType === "kwitansi") {
+        secKwitansi.classList.remove("d-none");
+        secItems.classList.add("d-none");
+        extraInv.classList.add("d-none");
+        extraSj.classList.add("d-none");
+        labelKlien.innerText = "Telah Terima Dari (Nama Pembayar)";
+    } else if (docType === "invoice") {
+        secKwitansi.classList.add("d-none");
+        secItems.classList.remove("d-none");
+        extraInv.classList.remove("d-none");
+        extraSj.classList.add("d-none");
+        taxFooter.classList.remove("d-none");
+        labelKlien.innerText = "Tagihan Kepada (Nama Klien)";
+        document.querySelectorAll(".col-harga").forEach(el => el.classList.remove("d-none"));
+    } else if (docType === "surat_jalan") {
+        secKwitansi.classList.add("d-none");
+        secItems.classList.remove("d-none");
+        extraInv.classList.add("d-none");
+        extraSj.classList.remove("d-none");
+        taxFooter.classList.add("d-none");
+        labelKlien.innerText = "Dikirim Kepada (Penerima Barang)";
+        document.querySelectorAll(".col-harga").forEach(el => el.classList.add("d-none"));
+    }
+}
+
+// Inisialisasi awal: 3 baris siap pakai ala spreadsheet
+addSpreadsheetRow({ kode: "BRG-01", nama: "", qty: 1, satuan: "Unit", harga: 1000000, ket: "Baik" });
+addSpreadsheetRow({ kode: "BRG-02", nama: "", qty: 1, satuan: "Unit", harga: 0, ket: "-" });
+addSpreadsheetRow({ kode: "BRG-03", nama: "", qty: 1, satuan: "Unit", harga: 0, ket: "-" });
+switchDocType();
+</script>
+</body>
+</html>

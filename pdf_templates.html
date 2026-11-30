@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<style>
+    @page {
+        {% if doc_type == 'kwitansi' and template_id == '4' %}
+            size: A5 landscape;
+            margin: 32mm 12mm 24mm 12mm;
+        {% else %}
+            size: A4 portrait;
+            margin: 38mm 15mm 28mm 15mm;
+        {% endif %}
+
+        @top-center {
+            content: element(headerKop);
+            width: 100%;
+        }
+        @bottom-center {
+            content: element(footerKop);
+            width: 100%;
+        }
+    }
+
+    * {
+        box-sizing: border-box;
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        color: #1e293b;
+        font-size: 10.5pt;
+        line-height: 1.45;
+    }
+
+    .running-header {
+        position: running(headerKop);
+        width: 100%;
+        text-align: center;
+    }
+    .running-header img {
+        width: 100%;
+        max-height: {{ '28mm' if (doc_type == 'kwitansi' and template_id == '4') else '34mm' }};
+        object-fit: contain;
+        display: block;
+    }
+
+    .running-footer {
+        position: running(footerKop);
+        width: 100%;
+        text-align: center;
+    }
+    .running-footer img {
+        width: 100%;
+        max-height: {{ '20mm' if (doc_type == 'kwitansi' and template_id == '4') else '24mm' }};
+        object-fit: contain;
+        display: block;
+    }
+
+    .signature-box {
+        position: relative;
+        width: 210px;
+        text-align: center;
+        display: inline-block;
+        page-break-inside: avoid;
+    }
+    .sig-visual-area {
+        position: relative;
+        height: 85px;
+        width: 100%;
+        margin: 4px 0;
+    }
+    .sig-ttd {
+        position: absolute;
+        left: 50%;
+        top: 5px;
+        transform: translateX(-50%);
+        max-height: 75px;
+        max-width: 160px;
+        z-index: 2;
+    }
+    .sig-stempel {
+        position: absolute;
+        left: 12px;
+        top: 0px;
+        max-height: 82px;
+        max-width: 115px;
+        opacity: 0.88;
+        transform: rotate(-6deg);
+        mix-blend-mode: multiply;
+        z-index: 3;
+    }
+    .sig-name {
+        font-weight: bold;
+        text-decoration: underline;
+        margin-top: 2px;
+    }
+    .sig-role {
+        font-size: 9pt;
+        color: #475569;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .fw-bold { font-weight: bold; }
+    .terbilang-box {
+        font-style: italic;
+        font-weight: bold;
+        background: #f1f5f9;
+        padding: 8px 12px;
+        border-left: 4px solid #1e3a8a;
+    }
+
+    .nominal-hatch {
+        display: inline-block;
+        padding: 10px 22px;
+        font-size: 14pt;
+        font-weight: bold;
+        color: #0f172a;
+        border: 2px solid #1e3a8a;
+        background: repeating-linear-gradient(
+            -45deg,
+            #eff6ff,
+            #eff6ff 6px,
+            #dbeafe 6px,
+            #dbeafe 12px
+        );
+    }
+
+    .sidebar-accent {
+        border-left: 8px solid #0284c7;
+        padding-left: 14px;
+    }
+
+    .chk-box {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 1.5px solid #334155;
+    }
+</style>
+</head>
+<body>
+
+<div class="running-header">
+    {% if assets.kop_atas %}
+        <img src="{{ assets.kop_atas }}" alt="Kop Atas">
+    {% else %}
+        <div style="border-bottom: 2px solid #1e293b; padding-bottom: 6px; text-align: left;">
+            <strong style="font-size: 14pt;">{{ company.nama_perusahaan }}</strong>
+        </div>
+    {% endif %}
+</div>
+
+<div class="running-footer">
+    {% if assets.kop_bawah %}
+        <img src="{{ assets.kop_bawah }}" alt="Kop Bawah">
+    {% endif %}
+</div>
+
+{% macro render_signature(align='right') %}
+<div style="text-align: {{ align }}; margin-top: 18px;">
+    <div class="signature-box">
+        <div>{{ kota_ttd }}, {{ tanggal }}</div>
+        <div class="fw-bold">{{ company.nama_perusahaan }}</div>
+        <div class="sig-visual-area">
+            {% if assets.stempel_img %}
+                <img src="{{ assets.stempel_img }}" class="sig-stempel" alt="Stempel">
+            {% endif %}
+            {% if assets.ttd_img %}
+                <img src="{{ assets.ttd_img }}" class="sig-ttd" alt="TTD">
+            {% endif %}
+        </div>
+        <div class="sig-name">{{ company.nama_pimpinan }}</div>
+        <div class="sig-role">{{ company.jabatan_pimpinan }}</div>
+    </div>
+</div>
+{% endmacro %}
+
+
+{% if doc_type == 'kwitansi' %}
+
+    {% if template_id == '1' %}
+    <div style="border: 2.5px solid #1e3a8a; padding: 18px;">
+        <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 14px;">
+            <span style="font-size: 18pt; font-weight: bold; color: #1e3a8a; letter-spacing: 2px;">KWITANSI</span>
+            <span style="font-weight: bold; align-self: center;">No: {{ nomor_dokumen }}</span>
+        </div>
+        <table style="margin-bottom: 14px;">
+            <tr>
+                <td style="width: 170px; padding: 6px 0;">Telah Terima Dari</td>
+                <td style="width: 15px;">:</td>
+                <td class="fw-bold" style="border-bottom: 1px dotted #64748b;">{{ nama_klien }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 0;">Uang Sejumlah</td>
+                <td>:</td>
+                <td><div class="terbilang-box"># {{ terbilang }} #</div></td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 0; vertical-align: top;">Untuk Pembayaran</td>
+                <td style="vertical-align: top; padding-top: 8px;">:</td>
+                <td style="padding: 8px 0; border-bottom: 1px dotted #64748b;">{{ untuk_pembayaran }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px 0;">Metode Pembayaran</td>
+                <td>:</td>
+                <td>{{ metode_bayar }}</td>
+            </tr>
+        </table>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 12px;">
+            <div>
+                <div style="font-size: 9pt; color: #475569; margin-bottom: 4px;">Jumlah Nominal:</div>
+                <div class="nominal-hatch">{{ nominal_kwitansi | rupiah }},-</div>
+            </div>
+            {{ render_signature('right') }}
+        </div>
+    </div>
+
+    {% elif template_id == '2' %}
+    <div style="padding: 10px 4px;">
+        <div style="border-bottom: 1px solid #cbd5e1; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between;">
+            <div>
+                <div style="font-size: 20pt; font-weight: 300; letter-spacing: 3px; color: #0f172a;">KWITANSI</div>
+                <div style="font-size: 9pt; color: #64748b;">BUKTI PENERIMAAN PEMBAYARAN</div>
+            </div>
+            <div style="text-align: right;">
+                <div class="fw-bold">{{ nomor_dokumen }}</div>
+                <div style="font-size: 9.5pt; color: #64748b;">{{ tanggal }}</div>
+            </div>
+        </div>
+        <table>
+            <tr>
+                <td style="width: 160px; padding: 10px 0; color: #64748b;">Diterima Dari</td>
+                <td style="padding: 10px 0; font-size: 11.5pt; font-weight: bold;">{{ nama_klien }}</td>
+            </tr>
+            <tr style="border-top: 1px solid #f1f5f9;">
+                <td style="padding: 10px 0; color: #64748b;">Terbilang</td>
+                <td style="padding: 10px 0; font-style: italic; font-weight: 600;">{{ terbilang }}</td>
+            </tr>
+            <tr style="border-top: 1px solid #f1f5f9;">
+                <td style="padding: 10px 0; color: #64748b; vertical-align: top;">Keterangan</td>
+                <td style="padding: 10px 0;">{{ untuk_pembayaran }} ({{ metode_bayar }})</td>
+            </tr>
+        </table>
+        <div style="margin-top: 24px; border-top: 2px solid #0f172a; padding-top: 14px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <span style="font-size: 9pt; text-transform: uppercase; color: #64748b;">Total Diterima</span>
+                <div style="font-size: 18pt; font-weight: bold; color: #0f172a;">{{ nominal_kwitansi | rupiah }}</div>
+            </div>
+            {{ render_signature('right') }}
+        </div>
+    </div>
+
+    {% elif template_id == '3' %}
+    <div>
+        <div style="background: #0f2942; color: #ffffff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 16pt; font-weight: bold; letter-spacing: 1.5px;">KWITANSI PEMBAYARAN</span>
+            <span>No. {{ nomor_dokumen }}</span>
+        </div>
+        <div style="border: 1px solid #0f2942; padding: 16px;">
+            <table>
+                <tr>
+                    <td style="width: 165px; padding: 7px 0; font-weight: bold;">Telah Terima Dari</td>
+                    <td style="width: 15px;">:</td>
+                    <td>{{ nama_klien }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 7px 0; font-weight: bold;">Banyaknya Uang</td>
+                    <td>:</td>
+                    <td>
+                        <div style="background: #e2e8f0; padding: 8px 12px; font-weight: bold; font-style: italic; color: #0f2942;">
+                            {{ terbilang }}
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 7px 0; font-weight: bold; vertical-align: top;">Untuk Pembayaran</td>
+                    <td style="vertical-align: top; padding-top: 7px;">:</td>
+                    <td style="padding: 7px 0;">{{ untuk_pembayaran }}</td>
+                </tr>
+            </table>
+            <div style="margin-top: 16px; border-top: 1px dashed #94a3b8; padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="background: #0f2942; color: #fff; padding: 10px 20px; font-size: 14pt; font-weight: bold;">
+                    {{ nominal_kwitansi | rupiah }},-
+                </div>
+                {{ render_signature('right') }}
+            </div>
+        </div>
+    </div>
+
+    {% elif template_id == '4' %}
+    <div style="border: 1.5px solid #334155; padding: 10px 14px; font-size: 9.5pt;">
+        <div style="display: flex; justify-content: space-between; border-bottom: 1.5px solid #334155; padding-bottom: 4px; margin-bottom: 8px;">
+            <strong style="font-size: 13pt; letter-spacing: 1px;">KWITANSI</strong>
+            <span><strong>No:</strong> {{ nomor_dokumen }} | <strong>Tgl:</strong> {{ tanggal }}</span>
+        </div>
+        <table>
+            <tr>
+                <td style="width: 140px; padding: 3px 0;">Terima Dari</td>
+                <td style="width: 10px;">:</td>
+                <td class="fw-bold">{{ nama_klien }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 4px 0;">Sejumlah Uang</td>
+                <td>:</td>
+                <td style="background: #f1f5f9; padding: 4px 8px; font-style: italic; font-weight: bold;">{{ terbilang }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 4px 0;">Guna Membayar</td>
+                <td>:</td>
+                <td>{{ untuk_pembayaran }}</td>
+            </tr>
+        </table>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
+            <div style="border: 1.5px solid #0f172a; padding: 6px 14px; font-size: 12pt; font-weight: bold; background: #f8fafc;">
+                Terbilang: {{ nominal_kwitansi | rupiah }}
+            </div>
+            <div class="signature-box" style="width: 185px;">
+                <div style="font-size: 8.5pt;">{{ kota_ttd }}, {{ tanggal }}</div>
+                <div class="sig-visual-area" style="height: 62px;">
+                    {% if assets.stempel_img %}<img src="{{ assets.stempel_img }}" class="sig-stempel" style="max-height: 60px;">{% endif %}
+                    {% if assets.ttd_img %}<img src="{{ assets.ttd_img }}" class="sig-ttd" style="max-height: 55px;">{% endif %}
+                </div>
+                <div class="sig-name" style="font-size: 9pt;">{{ company.nama_pimpinan }}</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+
+{% elif doc_type == 'invoice' %}
+
+    {% if template_id == '1' %}
+    <div>
+        <h2 style="margin: 0 0 12px 0; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 6px;">INVOICE</h2>
+        <table style="margin-bottom: 16px;">
+            <tr>
+                <td style="width: 55%; vertical-align: top;">
+                    <div style="font-size: 9pt; color: #64748b;">Tagihan Kepada:</div>
+                    <div class="fw-bold" style="font-size: 11pt;">{{ nama_klien }}</div>
+                    <div>{{ alamat_klien }}</div>
+                </td>
+                <td style="width: 45%; vertical-align: top;">
+                    <table>
+                        <tr><td class="fw-bold">No. Invoice</td><td>: {{ nomor_dokumen }}</td></tr>
+                        <tr><td class="fw-bold">Tanggal</td><td>: {{ tanggal }}</td></tr>
+                        <tr><td class="fw-bold">Jatuh Tempo</td><td>: {{ jatuh_tempo }}</td></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <table border="1" style="border-color: #cbd5e1; margin-bottom: 14px;">
+            <thead style="background: #1e3a8a; color: #ffffff;">
+                <tr>
+                    <th style="padding: 8px; width: 40px;">No</th>
+                    <th style="padding: 8px; text-align: left;">Deskripsi Barang / Jasa</th>
+                    <th style="padding: 8px; width: 70px;">Qty</th>
+                    <th style="padding: 8px; width: 120px; text-align: right;">Harga</th>
+                    <th style="padding: 8px; width: 130px; text-align: right;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-center" style="padding: 7px;">{{ item.no }}</td>
+                    <td style="padding: 7px;">{{ item.nama }}</td>
+                    <td class="text-center" style="padding: 7px;">{{ item.qty | angka_indo }} {{ item.satuan }}</td>
+                    <td class="text-right" style="padding: 7px;">{{ item.harga | rupiah }}</td>
+                    <td class="text-right" style="padding: 7px;">{{ item.jumlah | rupiah }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div style="width: 52%;">
+                <div class="terbilang-box" style="font-size: 9.5pt; margin-bottom: 10px;">
+                    Terbilang: {{ terbilang }}
+                </div>
+                {% if info_rekening %}
+                <div style="font-size: 9pt; border: 1px solid #cbd5e1; padding: 8px;">
+                    <strong>Pembayaran Transfer ke:</strong><br>{{ info_rekening }}
+                </div>
+                {% endif %}
+            </div>
+            <div style="width: 44%;">
+                <table>
+                    <tr><td style="padding: 4px;">Subtotal</td><td class="text-right">{{ subtotal | rupiah }}</td></tr>
+                    {% if diskon_persen > 0 %}
+                    <tr><td style="padding: 4px;">Diskon ({{ diskon_persen }}%)</td><td class="text-right">- {{ nominal_diskon | rupiah }}</td></tr>
+                    {% endif %}
+                    {% if ppn_persen > 0 %}
+                    <tr><td style="padding: 4px;">PPN ({{ ppn_persen }}%)</td><td class="text-right">{{ nominal_ppn | rupiah }}</td></tr>
+                    {% endif %}
+                    <tr style="background: #1e3a8a; color: #fff; font-weight: bold;">
+                        <td style="padding: 8px;">GRAND TOTAL</td>
+                        <td class="text-right" style="padding: 8px;">{{ grand_total | rupiah }}</td>
+                    </tr>
+                </table>
+                {{ render_signature('right') }}
+            </div>
+        </div>
+    </div>
+
+    {% elif template_id == '2' %}
+    <div class="sidebar-accent">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 18px;">
+            <div>
+                <div style="font-size: 22pt; font-weight: bold; color: #0284c7;">INVOICE</div>
+                <div style="color: #64748b;">#{{ nomor_dokumen }} &bull; {{ tanggal }}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 9pt; color: #64748b;">Ditagihkan Kepada:</div>
+                <div class="fw-bold" style="font-size: 11pt;">{{ nama_klien }}</div>
+                <div style="font-size: 9.5pt;">{{ alamat_klien }}</div>
+            </div>
+        </div>
+
+        <table style="margin-bottom: 16px;">
+            <thead style="background: #e0f2fe; color: #0369a1;">
+                <tr>
+                    <th style="padding: 9px; text-align: left;">Item</th>
+                    <th style="padding: 9px; text-align: center;">Qty</th>
+                    <th style="padding: 9px; text-align: right;">Harga Satuan</th>
+                    <th style="padding: 9px; text-align: right;">Jumlah</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 8px;"><strong>{{ item.nama }}</strong><br><span style="font-size: 8.5pt; color: #64748b;">{{ item.kode }}</span></td>
+                    <td class="text-center" style="padding: 8px;">{{ item.qty | angka_indo }} {{ item.satuan }}</td>
+                    <td class="text-right" style="padding: 8px;">{{ item.harga | rupiah }}</td>
+                    <td class="text-right fw-bold" style="padding: 8px;">{{ item.jumlah | rupiah }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="display: flex; justify-content: space-between;">
+            <div style="width: 50%; font-size: 9.5pt;">
+                <div><strong>Jatuh Tempo:</strong> {{ jatuh_tempo }}</div>
+                <div style="margin-top: 6px;"><strong>Rekening Pembayaran:</strong><br>{{ info_rekening }}</div>
+                <div style="margin-top: 8px; font-style: italic; color: #0369a1;">"{{ terbilang }}"</div>
+            </div>
+            <div style="width: 42%;">
+                <table>
+                    <tr><td style="padding: 4px;">Subtotal</td><td class="text-right">{{ subtotal | rupiah }}</td></tr>
+                    <tr><td style="padding: 4px;">Diskon ({{ diskon_persen }}%)</td><td class="text-right">- {{ nominal_diskon | rupiah }}</td></tr>
+                    <tr><td style="padding: 4px;">PPN ({{ ppn_persen }}%)</td><td class="text-right">{{ nominal_ppn | rupiah }}</td></tr>
+                    <tr style="border-top: 2px solid #0284c7; font-size: 12pt; font-weight: bold; color: #0284c7;">
+                        <td style="padding: 8px 4px;">TOTAL</td>
+                        <td class="text-right" style="padding: 8px 4px;">{{ grand_total | rupiah }}</td>
+                    </tr>
+                </table>
+                {{ render_signature('right') }}
+            </div>
+        </div>
+    </div>
+
+    {% elif template_id == '3' %}
+    <div>
+        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px;">
+            <div>
+                <div style="font-size: 11pt; font-weight: bold;">{{ nama_klien }}</div>
+                <div style="font-size: 9.5pt; color: #475569;">{{ alamat_klien }}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 18pt; letter-spacing: 2px; font-weight: 300;">INVOICE</div>
+                <div style="font-size: 9.5pt;">No: <strong>{{ nomor_dokumen }}</strong> | {{ tanggal }}</div>
+            </div>
+        </div>
+
+        <table style="margin-bottom: 18px;">
+            <thead>
+                <tr style="border-bottom: 1.5px solid #0f172a; font-size: 9pt; text-transform: uppercase; color: #475569;">
+                    <th style="padding: 8px 4px; text-align: left;">Deskripsi</th>
+                    <th style="padding: 8px 4px; text-align: center;">Kuantitas</th>
+                    <th style="padding: 8px 4px; text-align: right;">Harga</th>
+                    <th style="padding: 8px 4px; text-align: right;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 9px 4px;">{{ item.nama }}</td>
+                    <td class="text-center" style="padding: 9px 4px;">{{ item.qty | angka_indo }} {{ item.satuan }}</td>
+                    <td class="text-right" style="padding: 9px 4px;">{{ item.harga | rupiah }}</td>
+                    <td class="text-right" style="padding: 9px 4px;">{{ item.jumlah | rupiah }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="display: flex; justify-content: space-between;">
+            <div style="width: 50%; font-size: 9pt; color: #475569;">
+                <p><strong>Terbilang:</strong> <em>{{ terbilang }}</em></p>
+                {% if info_rekening %}<p><strong>Instruksi Pembayaran:</strong><br>{{ info_rekening }}</p>{% endif %}
+            </div>
+            <div style="width: 40%;">
+                <table>
+                    <tr><td style="padding: 4px;">Subtotal</td><td class="text-right">{{ subtotal | rupiah }}</td></tr>
+                    {% if diskon_persen > 0 %}<tr><td style="padding: 4px;">Diskon</td><td class="text-right">- {{ nominal_diskon | rupiah }}</td></tr>{% endif %}
+                    {% if ppn_persen > 0 %}<tr><td style="padding: 4px;">PPN ({{ ppn_persen }}%)</td><td class="text-right">{{ nominal_ppn | rupiah }}</td></tr>{% endif %}
+                    <tr style="border-top: 1.5px solid #0f172a; border-bottom: 1.5px solid #0f172a; font-weight: bold; font-size: 11.5pt;">
+                        <td style="padding: 8px 0;">Total Tagihan</td>
+                        <td class="text-right" style="padding: 8px 0;">{{ grand_total | rupiah }}</td>
+                    </tr>
+                </table>
+                {{ render_signature('right') }}
+            </div>
+        </div>
+    </div>
+
+    {% elif template_id == '4' %}
+    <div>
+        <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; margin-bottom: 14px; display: flex; justify-content: space-between;">
+            <div>
+                <div style="font-size: 15pt; font-weight: bold; color: #0f172a;">FAKTUR / INVOICE PENAGIHAN</div>
+                <div>Kepada Yth: <strong>{{ nama_klien }}</strong> &mdash; {{ alamat_klien }}</div>
+            </div>
+            <div style="text-align: right; font-size: 9.5pt;">
+                <div><strong>Nomor:</strong> {{ nomor_dokumen }}</div>
+                <div><strong>Tanggal:</strong> {{ tanggal }}</div>
+                <div><strong>Termin / Jatuh Tempo:</strong> {{ jatuh_tempo }}</div>
+            </div>
+        </div>
+
+        <table border="1" style="border-color: #94a3b8; font-size: 9.5pt; margin-bottom: 14px;">
+            <thead style="background: #334155; color: #fff;">
+                <tr>
+                    <th style="padding: 6px;">No</th>
+                    <th style="padding: 6px;">Kode</th>
+                    <th style="padding: 6px; text-align: left;">Uraian Barang / Pekerjaan</th>
+                    <th style="padding: 6px;">Qty</th>
+                    <th style="padding: 6px; text-align: right;">Harga Satuan</th>
+                    <th style="padding: 6px; text-align: right;">Jumlah</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-center" style="padding: 6px;">{{ item.no }}</td>
+                    <td class="text-center" style="padding: 6px;">{{ item.kode }}</td>
+                    <td style="padding: 6px;">{{ item.nama }}</td>
+                    <td class="text-center" style="padding: 6px;">{{ item.qty | angka_indo }} {{ item.satuan }}</td>
+                    <td class="text-right" style="padding: 6px;">{{ item.harga | rupiah }}</td>
+                    <td class="text-right" style="padding: 6px;">{{ item.jumlah | rupiah }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="display: flex; justify-content: space-between; align-items: stretch;">
+            <div style="width: 53%; border: 1.5px solid #334155; padding: 10px; background: #f8fafc;">
+                <div class="fw-bold" style="border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px;">
+                    INSTRUKSI PEMBAYARAN & REKENING RESMI
+                </div>
+                <div style="font-size: 9.5pt; margin-bottom: 8px;">{{ info_rekening or 'Silakan hubungi bagian keuangan untuk nomor rekening tujuan.' }}</div>
+                <div style="font-size: 9pt; font-style: italic; background: #e2e8f0; padding: 6px;">
+                    <strong>Terbilang:</strong> {{ terbilang }}
+                </div>
+            </div>
+            <div style="width: 44%;">
+                <table border="1" style="border-color: #94a3b8; font-size: 9.5pt;">
+                    <tr><td style="padding: 5px;">Total Harga (DPP Awal)</td><td class="text-right" style="padding: 5px;">{{ subtotal | rupiah }}</td></tr>
+                    <tr><td style="padding: 5px;">Potongan / Diskon ({{ diskon_persen }}%)</td><td class="text-right" style="padding: 5px;">{{ nominal_diskon | rupiah }}</td></tr>
+                    <tr><td style="padding: 5px;">PPN ({{ ppn_persen }}%)</td><td class="text-right" style="padding: 5px;">{{ nominal_ppn | rupiah }}</td></tr>
+                    <tr style="background: #0f172a; color: #fff; font-weight: bold;">
+                        <td style="padding: 7px;">TOTAL PEMBAYARAN</td>
+                        <td class="text-right" style="padding: 7px;">{{ grand_total | rupiah }}</td>
+                    </tr>
+                </table>
+                {{ render_signature('right') }}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+
+{% elif doc_type == 'surat_jalan' %}
+
+    {% if template_id == '1' %}
+    <div>
+        <div style="text-align: center; margin-bottom: 14px;">
+            <span style="font-size: 16pt; font-weight: bold; border-bottom: 2px solid #0f172a; padding-bottom: 2px;">SURAT JALAN</span>
+            <div style="font-size: 10pt; margin-top: 4px;">Nomor: <strong>{{ nomor_dokumen }}</strong></div>
+        </div>
+
+        <table style="margin-bottom: 14px;">
+            <tr>
+                <td style="width: 55%; vertical-align: top;">
+                    <div>Kepada Yth:</div>
+                    <div class="fw-bold">{{ nama_klien }}</div>
+                    <div>{{ alamat_klien }}</div>
+                </td>
+                <td style="width: 45%; vertical-align: top;">
+                    <table>
+                        <tr><td>Tanggal Kirim</td><td>: {{ tanggal }}</td></tr>
+                        <tr><td>No. PO</td><td>: {{ no_po }}</td></tr>
+                        <tr><td>No. Kendaraan</td><td>: {{ no_polisi }}</td></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <table border="1" style="border-color: #334155; margin-bottom: 20px;">
+            <thead style="background: #e2e8f0;">
+                <tr>
+                    <th style="padding: 7px; width: 40px;">No</th>
+                    <th style="padding: 7px; width: 95px;">Kode</th>
+                    <th style="padding: 7px; text-align: left;">Nama Barang</th>
+                    <th style="padding: 7px; width: 70px;">Qty</th>
+                    <th style="padding: 7px; width: 80px;">Satuan</th>
+                    <th style="padding: 7px; width: 140px;">Keterangan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-center" style="padding: 6px;">{{ item.no }}</td>
+                    <td class="text-center" style="padding: 6px;">{{ item.kode }}</td>
+                    <td style="padding: 6px;">{{ item.nama }}</td>
+                    <td class="text-center fw-bold" style="padding: 6px;">{{ item.qty | angka_indo }}</td>
+                    <td class="text-center" style="padding: 6px;">{{ item.satuan }}</td>
+                    <td style="padding: 6px;">{{ item.ket }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <table style="margin-top: 24px; text-align: center; page-break-inside: avoid;">
+            <tr>
+                <td style="width: 33%; vertical-align: bottom;">
+                    <div>Penerima Barang,</div>
+                    <div style="height: 85px;"></div>
+                    <div>( ______________________ )</div>
+                    <div style="font-size: 8.5pt; color: #64748b;">Nama Terang & Stempel</div>
+                </td>
+                <td style="width: 33%; vertical-align: bottom;">
+                    <div>Pengirim / Supir,</div>
+                    <div style="height: 85px;"></div>
+                    <div>( {{ nama_supir if nama_supir != '-' else '______________________' }} )</div>
+                    <div style="font-size: 8.5pt; color: #64748b;">No. Pol: {{ no_polisi }}</div>
+                </td>
+                <td style="width: 34%; vertical-align: bottom;">
+                    <div class="signature-box" style="width: 195px;">
+                        <div>Hormat Kami,</div>
+                        <div class="sig-visual-area">
+                            {% if assets.stempel_img %}<img src="{{ assets.stempel_img }}" class="sig-stempel">{% endif %}
+                            {% if assets.ttd_img %}<img src="{{ assets.ttd_img }}" class="sig-ttd">{% endif %}
+                        </div>
+                        <div class="sig-name">{{ company.nama_pimpinan }}</div>
+                        <div class="sig-role">{{ company.jabatan_pimpinan }}</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    {% elif template_id == '2' %}
+    <div>
+        <div style="background: #1e293b; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <strong style="font-size: 13pt;">SURAT JALAN EKSPEDISI & GUDANG</strong>
+            <span>No: {{ nomor_dokumen }}</span>
+        </div>
+
+        <div style="border: 1.5px solid #1e293b; background: #f8fafc; padding: 10px; margin-bottom: 14px;">
+            <table style="font-size: 9.5pt;">
+                <tr>
+                    <td style="width: 50%; vertical-align: top; border-right: 1px solid #cbd5e1; padding-right: 10px;">
+                        <div style="color: #64748b; font-size: 8.5pt;">TUJUAN PENGIRIMAN:</div>
+                        <div class="fw-bold" style="font-size: 10.5pt;">{{ nama_klien }}</div>
+                        <div>{{ alamat_klien }}</div>
+                    </td>
+                    <td style="width: 50%; vertical-align: top; padding-left: 12px;">
+                        <div style="color: #64748b; font-size: 8.5pt;">DATA ARMADA & REFERENSI:</div>
+                        <div><strong>No. Polisi:</strong> {{ no_polisi }} &bull; <strong>Supir:</strong> {{ nama_supir }}</div>
+                        <div><strong>No. PO:</strong> {{ no_po }} &bull; <strong>Tanggal:</strong> {{ tanggal }}</div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <table border="1" style="border-color: #64748b; margin-bottom: 18px;">
+            <thead style="background: #cbd5e1;">
+                <tr>
+                    <th style="padding: 6px;">No</th>
+                    <th style="padding: 6px;">Kode SKU</th>
+                    <th style="padding: 6px; text-align: left;">Deskripsi Muatan</th>
+                    <th style="padding: 6px;">Jumlah</th>
+                    <th style="padding: 6px;">Satuan</th>
+                    <th style="padding: 6px;">Catatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-center" style="padding: 6px;">{{ item.no }}</td>
+                    <td class="text-center" style="padding: 6px;">{{ item.kode }}</td>
+                    <td style="padding: 6px;">{{ item.nama }}</td>
+                    <td class="text-center fw-bold" style="padding: 6px;">{{ item.qty | angka_indo }}</td>
+                    <td class="text-center" style="padding: 6px;">{{ item.satuan }}</td>
+                    <td style="padding: 6px;">{{ item.ket }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <table style="text-align: center; page-break-inside: avoid;">
+            <tr>
+                <td style="width: 33%; vertical-align: bottom;">
+                    <div>Diterima Oleh,</div>
+                    <div style="height: 80px;"></div>
+                    <div>( ______________________ )</div>
+                </td>
+                <td style="width: 33%; vertical-align: bottom;">
+                    <div>Ekspedisi / Supir,</div>
+                    <div style="height: 80px;"></div>
+                    <div>( {{ nama_supir }} )</div>
+                </td>
+                <td style="width: 34%; vertical-align: bottom;">
+                    <div class="signature-box" style="width: 195px;">
+                        <div>Kepala Gudang / Pimpinan,</div>
+                        <div class="sig-visual-area">
+                            {% if assets.stempel_img %}<img src="{{ assets.stempel_img }}" class="sig-stempel">{% endif %}
+                            {% if assets.ttd_img %}<img src="{{ assets.ttd_img }}" class="sig-ttd">{% endif %}
+                        </div>
+                        <div class="sig-name">{{ company.nama_pimpinan }}</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    {% elif template_id == '3' %}
+    <div>
+        <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px;">
+            <div>
+                <div style="font-size: 15pt; font-weight: bold;">SURAT JALAN & CHECKLIST SERAH TERIMA</div>
+                <div>No. Dokumen: <strong>{{ nomor_dokumen }}</strong> | Tanggal: {{ tanggal }}</div>
+            </div>
+            <div style="text-align: right; font-size: 9.5pt;">
+                <div><strong>Tujuan:</strong> {{ nama_klien }}</div>
+                <div>{{ alamat_klien }}</div>
+            </div>
+        </div>
+
+        <table border="1" style="border-color: #334155; margin-bottom: 16px;">
+            <thead style="background: #f1f5f9;">
+                <tr>
+                    <th style="padding: 7px; width: 35px;">No</th>
+                    <th style="padding: 7px; text-align: left;">Nama Barang</th>
+                    <th style="padding: 7px; width: 85px;">Qty Kirim</th>
+                    <th style="padding: 7px; width: 65px;">Cek Fisik</th>
+                    <th style="padding: 7px; width: 160px;">Kondisi / Catatan Penerima</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-center" style="padding: 7px;">{{ item.no }}</td>
+                    <td style="padding: 7px;"><strong>{{ item.nama }}</strong> <span style="font-size: 8.5pt; color: #64748b;">({{ item.kode }})</span></td>
+                    <td class="text-center fw-bold" style="padding: 7px;">{{ item.qty | angka_indo }} {{ item.satuan }}</td>
+                    <td class="text-center" style="padding: 7px;"><span class="chk-box"></span></td>
+                    <td style="padding: 7px;"></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <table style="text-align: center; page-break-inside: avoid;">
+            <tr>
+                <td style="width: 50%; vertical-align: bottom;">
+                    <div>Telah diperiksa & diterima dengan baik oleh:</div>
+                    <div style="height: 80px;"></div>
+                    <div>( ___________________________ )</div>
+                    <div style="font-size: 8.5pt;">Penerima / PIC Lokasi</div>
+                </td>
+                <td style="width: 50%; vertical-align: bottom;">
+                    <div class="signature-box">
+                        <div>Diserahkan oleh, {{ company.nama_perusahaan }}</div>
+                        <div class="sig-visual-area">
+                            {% if assets.stempel_img %}<img src="{{ assets.stempel_img }}" class="sig-stempel">{% endif %}
+                            {% if assets.ttd_img %}<img src="{{ assets.ttd_img }}" class="sig-ttd">{% endif %}
+                        </div>
+                        <div class="sig-name">{{ company.nama_pimpinan }}</div>
+                        <div class="sig-role">{{ company.jabatan_pimpinan }}</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    {% elif template_id == '4' %}
+    <div>
+        <table style="margin-bottom: 14px;">
+            <tr>
+                <td style="width: 60%;">
+                    <div>Nomor : <strong>{{ nomor_dokumen }}</strong></div>
+                    <div>Perihal : <strong>Pengiriman Barang (Surat Jalan)</strong></div>
+                </td>
+                <td style="width: 40%; text-align: right; vertical-align: top;">
+                    {{ kota_ttd }}, {{ tanggal }}
+                </td>
+            </tr>
+        </table>
+
+        <div style="margin-bottom: 14px;">
+            <div>Kepada Yth.</div>
+            <div class="fw-bold">{{ nama_klien }}</div>
+            <div>{{ alamat_klien }}</div>
+        </div>
+
+        <p style="text-align: justify; margin-bottom: 12px;">
+            Dengan hormat,<br>
+            Bersama surat ini kami mengirimkan barang-barang sesuai dengan pesanan/referensi <strong>{{ no_po }}</strong> menggunakan kendaraan bernomor polisi <strong>{{ no_polisi }}</strong> (Pengemudi: {{ nama_supir }}) dengan rincian sebagai berikut:
+        </p>
+
+        <table border="1" style="border-color: #334155; margin-bottom: 14px;">
+            <thead style="background: #f8fafc;">
+                <tr>
+                    <th style="padding: 7px; width: 40px;">No</th>
+                    <th style="padding: 7px; text-align: left;">Nama Barang / Spesifikasi</th>
+                    <th style="padding: 7px; width: 90px;">Jumlah</th>
+                    <th style="padding: 7px; width: 150px;">Keterangan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="text-center" style="padding: 6px;">{{ item.no }}</td>
+                    <td style="padding: 6px;">{{ item.nama }}</td>
+                    <td class="text-center" style="padding: 6px;">{{ item.qty | angka_indo }} {{ item.satuan }}</td>
+                    <td style="padding: 6px;">{{ item.ket }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p style="margin-bottom: 16px;">
+            Mohon barang tersebut dapat diperiksa dan diterima dengan baik. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.
+        </p>
+
+        <table style="text-align: center; page-break-inside: avoid;">
+            <tr>
+                <td style="width: 45%; vertical-align: bottom;">
+                    <div>Tanda Terima Penerima,</div>
+                    <div style="height: 85px;"></div>
+                    <div>( _________________________ )</div>
+                </td>
+                <td style="width: 55%; vertical-align: bottom;">
+                    <div class="signature-box">
+                        <div>Hormat Kami,</div>
+                        <div class="fw-bold">{{ company.nama_perusahaan }}</div>
+                        <div class="sig-visual-area">
+                            {% if assets.stempel_img %}<img src="{{ assets.stempel_img }}" class="sig-stempel">{% endif %}
+                            {% if assets.ttd_img %}<img src="{{ assets.ttd_img }}" class="sig-ttd">{% endif %}
+                        </div>
+                        <div class="sig-name">{{ company.nama_pimpinan }}</div>
+                        <div class="sig-role">{{ company.jabatan_pimpinan }}</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+    {% endif %}
+
+{% endif %}
+</body>
+</html>
